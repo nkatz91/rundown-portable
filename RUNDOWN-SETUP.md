@@ -156,3 +156,44 @@ REGRESSION/false-flag rows until adjusted:
 - Sheets older than 7 days clamp the window to 7 days.
 - On machines with no feeders at all the run is still ~10s and produces
   a useful SYSTEM/STABILITY/NETWORK shell â€” feeders add the fun parts.
+
+## Peak-potential checklist — new machine bring-up
+
+The bundle above is the *observability* layer — it makes drift and faults
+visible. Actual performance is per-machine; work this list on the new box,
+then let rundown verify it stays put. Order matters roughly top-down.
+
+### Firmware / silicon
+- [ ] BIOS current (check board vendor page; update before OS tuning)
+- [ ] **EXPO/XMP on** — the `ram_speed` guard exists to catch this; verify rated MT/s in the first rundown, not "4800"
+- [ ] **ReBAR / Smart Access Memory on** (above-4G decoding + ReBAR in BIOS) — free GPU perf on modern boards
+- [ ] PBO/Precision Boost defaults sane; no vendor "game boost" auto-OC until baseline is stable
+- [ ] Fan curve set (FanControl or BIOS) — the health guards assume FanControl; either install it or delete those rows
+
+### Drivers / OS
+- [ ] Chipset driver (AMD/Intel) + latest stable GPU driver — feed-watch will then *track* new releases
+- [ ] Windows fully updated; `pending_reboot` row should read "none" after the post-install reboot
+- [ ] Power plan: High performance / Ryzen Balanced as appropriate; verify `powercfg /a` sleep states not broken
+- [ ] HAGS on (usually fine) — but if game instability shows up, it's an early A/B suspect
+- [ ] Startup audit — Task Manager startup tab + `persist_diff` baseline seeded on first rundown run; anything new after that gets flagged automatically
+
+### Monitoring bring-up (in order)
+- [ ] Tier 0 core (collector + task + skill) ? first `latest.txt` green-ish
+- [ ] HWiNFO + auto-log ? temps/fans/power telemetry fills in
+- [ ] net-watch + game-tracker + feed-watch ? outages, last-game stats, update feed
+- [ ] persistence-baseline seeded (automatic); ntfy topic if phone alerts wanted
+
+### First-week acceptance criteria
+- [ ] `rundown` shows all-green Stability for a normal day
+- [ ] A game session produces a LAST GAME table with real FPS/VRAM numbers
+- [ ] HEALTH GUARDS all OK — every REGRESSION/FAIL line resolved or edited for this hardware
+- [ ] No NEEDS-REVIEW accumulation — flags cleared or fixed within a day
+
+### Honest notes
+- Temps only become "peak" after a few days of baseline — don't chase
+  single spikes; watch the digest.log trends.
+- The self-heal AgentSpawn layer assumes Devin on the new machine;
+  without it, RED rows still append to ALERTS.txt, just silently.
+- Anything in the bundle that assumes specific hardware (AMD guards,
+  FanControl version pin) is a *pattern* to adapt — the value is the
+  asserts, not the exact thresholds.
